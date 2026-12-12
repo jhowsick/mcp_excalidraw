@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   root: 'frontend',
+  // Relative asset URLs, so the canvas also serves under a path prefix.
+  base: './',
   plugins: [react()],
   build: {
     outDir: '../dist/frontend',

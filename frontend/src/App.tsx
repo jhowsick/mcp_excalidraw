@@ -310,13 +310,13 @@ function App(): JSX.Element {
     if (!excalidrawAPIRef.current) return
     const generation = pauseSceneSync()
     try {
-      const response = await fetch('/api/elements', { signal: AbortSignal.timeout(10000) })
+      const response = await fetch('api/elements', { signal: AbortSignal.timeout(10000) })
       const result: ApiResponse = await response.json()
       if (generation !== sceneGenerationRef.current) return
       if (!response.ok || !result.success || !Array.isArray(result.elements)) {
         throw new Error(result.error || 'Invalid scene response')
       }
-      const filesResponse = await fetch('/api/files', { signal: AbortSignal.timeout(10000) })
+      const filesResponse = await fetch('api/files', { signal: AbortSignal.timeout(10000) })
       const filesResult = await filesResponse.json() as ApiResponse
       if (generation !== sceneGenerationRef.current) return
       if (!filesResponse.ok || !filesResult.files) {
@@ -341,7 +341,9 @@ function App(): JSX.Element {
     }
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const wsUrl = `${protocol}//${window.location.host}`
+    // The page's own directory, so the socket follows a path prefix too.
+    const basePath = window.location.pathname.replace(/[^/]*$/, '')
+    const wsUrl = `${protocol}//${window.location.host}${basePath}`
 
     const socket = new WebSocket(wsUrl)
     websocketRef.current = socket
@@ -542,7 +544,7 @@ function App(): JSX.Element {
                   exportingFrame
                 })
                 const svgString = new XMLSerializer().serializeToString(svg)
-                await fetch('/api/export/image/result', {
+                await fetch('api/export/image/result', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
@@ -568,7 +570,7 @@ function App(): JSX.Element {
                     if (!base64) {
                       throw new Error('Could not extract base64 data from result')
                     }
-                    await fetch('/api/export/image/result', {
+                    await fetch('api/export/image/result', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({
@@ -579,7 +581,7 @@ function App(): JSX.Element {
                     })
                   } catch (readerError) {
                     console.error('Image export (FileReader) failed:', readerError)
-                    await fetch('/api/export/image/result', {
+                    await fetch('api/export/image/result', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({
@@ -591,7 +593,7 @@ function App(): JSX.Element {
                 }
                 reader.onerror = async () => {
                   console.error('FileReader error:', reader.error)
-                  await fetch('/api/export/image/result', {
+                  await fetch('api/export/image/result', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -604,7 +606,7 @@ function App(): JSX.Element {
               }
             } catch (exportError) {
               console.error('Image export failed:', exportError)
-              await fetch('/api/export/image/result', {
+              await fetch('api/export/image/result', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -673,7 +675,7 @@ function App(): JSX.Element {
                 }
               }
 
-              await fetch('/api/viewport/result', {
+              await fetch('api/viewport/result', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -684,7 +686,7 @@ function App(): JSX.Element {
               })
             } catch (viewportError) {
               console.error('Viewport control failed:', viewportError)
-              await fetch('/api/viewport/result', {
+              await fetch('api/viewport/result', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -813,7 +815,7 @@ function App(): JSX.Element {
       const newFiles = Object.values(api.getFiles()).filter(file =>
         usedFileIds.has(file.id) && file.dataURL && !serverFileIdsRef.current.has(file.id))
       for (const file of newFiles) {
-        const fileResponse = await fetch('/api/files', {
+        const fileResponse = await fetch('api/files', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ files: [{
@@ -828,7 +830,7 @@ function App(): JSX.Element {
       const backendElements = activeElements.map(convertToBackendFormat)
 
       // 4. Send to backend
-      const response = await fetch('/api/elements/sync', {
+      const response = await fetch('api/elements/sync', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -897,7 +899,7 @@ function App(): JSX.Element {
     if (!canSyncScene()) return
     const generation = pauseSceneSync()
     try {
-      const response = await fetch('/api/elements/clear', {
+      const response = await fetch('api/elements/clear', {
         method: 'DELETE', signal: AbortSignal.timeout(10000)
       })
       if (!response.ok) throw new Error('Could not clear the saved canvas')
